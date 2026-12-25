@@ -6,6 +6,9 @@ The unit's active errors are read with RMI `GETACTIVEERRORS` (`80 03 01`) and ex
 - **Active Errors** (text sensor): `No active errors`, or each active error as
   `<id>: <description>`, separated by `; `.
 - **Has Active Errors** (binary sensor, `problem` device class): on while any error is active.
+- **Reset All Errors** (button, diagnostic): sends RMI `RESETALLERRORS` (`82 03 01`) and, if
+  the unit answers, reads the active errors straight back so the two entities above update
+  at once. It does nothing on boot and only acts when pressed.
 
 ## Including the package
 
@@ -37,9 +40,10 @@ deliberate: a filter change that is due keeps the sensor on as a reminder. To re
 them, match the ID at the start of an entry (for example `79:`) in an automation or template sensor.
 
 ID 100 ("Error analysis is in progress…") is transient: the unit raises it
-while it checks its errors, for example at power-up until its initialisation is complete, so Has
-Active Errors can be on briefly then. Warnings that describe a condition, such as the filter flag,
-stay on until the condition is gone, for example after the filters are changed.
+while it checks its errors, after **Reset All Errors** and at power-up until its initialisation is
+complete, so Has Active Errors can be on briefly then. A reset does not clear warnings that describe
+a condition, such as the filter flag; those stay on until the condition is gone, for example after the
+filters are changed.
 
 ## Using the list in Home Assistant
 
@@ -100,8 +104,8 @@ zehnder_comfoair_q:
 ```
 
 **`error_poll_interval: never` disables polling.** The entities are still created, but the errors
-are never read periodically, so **Active Errors** and **Has Active Errors** only update if your own
-YAML triggers a read, for example `lambda: id(comfoair)->request_active_errors();`. To remove the feature
+are never read periodically, so **Active Errors** and **Has Active Errors** only update when a
+read is triggered, which happens after pressing **Reset All Errors**. To remove the feature
 completely, leave `packages/active_errors.yml` out: there are then no entities and no polling, and
 the code, the RMI layer and the description text are not compiled into the firmware.
 
